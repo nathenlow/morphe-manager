@@ -96,8 +96,8 @@
     </plurals>
     <!-- Notice on the result of a patched app whose patches logged warnings -->
     <plurals name="patcher_patched_with_warnings">
-        <item quantity="one">Patché avec %s avertissement. Certains patchs n\'ont peut-être pas été appliqués</item>
-        <item quantity="other">Patché avec %s avertissements. Certains patchs n\'ont peut-être pas été appliqués</item>
+        <item quantity="one">Patchée avec %s avertissement. Certains patchs n\'ont peut-être pas été appliqués</item>
+        <item quantity="other">Patchées avec %s avertissements. Certains patchs n\'ont peut-être pas été appliqués</item>
     </plurals>
     <!-- Notice on a finished queue: how many of its apps were patched with warnings -->
     <plurals name="batch_patch_warned_count">
