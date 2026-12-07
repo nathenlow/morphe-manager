@@ -141,7 +141,9 @@ fun BatchPatcherScreen(
     val installRequests: List<InstallQueueRequest> = installRequestsByItem.values.toList()
 
     val useExpertMode by viewModel.useExpertMode.getAsState()
-    val autoDownloadApkHelpers by viewModel.autoDownloadApkHelpers.getAsState()
+    val autoDownloadSetting by viewModel.autoDownloadApkHelpers.getAsState()
+    val fastTrack by viewModel.fastTrack.getAsState()
+    val autoDownloadApkHelpers = autoDownloadSetting || fastTrack
 
     // The app last patched keeps its name and color on the progress once the queue moves past it
     val shownPackageName = rememberLatest(current?.activeItem?.packageName)

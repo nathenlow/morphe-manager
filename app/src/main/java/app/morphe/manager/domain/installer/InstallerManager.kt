@@ -144,7 +144,7 @@ class InstallerManager(
      *   any installer, so the setting alone decides whether it starts on its own.
      */
     suspend fun autoInstallAllowed(targetPackageName: String, mount: Boolean): Boolean {
-        if (prefs.afterPatching.get() != AfterPatching.INSTALL) return false
+        if (prefs.afterPatching.get() != AfterPatching.INSTALL && !prefs.fastTrack.get()) return false
         if (mount) return true
 
         return when (val token = parseToken(prefs.installerPrimary.get())) {

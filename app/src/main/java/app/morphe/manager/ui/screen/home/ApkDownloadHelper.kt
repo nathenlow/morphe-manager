@@ -102,13 +102,30 @@ fun WithApkDownloadHelpers(
     }
     val helpers = installed.filter { it.componentName.packageName in trustedPackages }
 
+    var lastHelper by remember { mutableStateOf<ApkDownloadHelperContract.Helper?>(null) }
+    var reopened by remember { mutableStateOf(false) }
+    // Declared ahead of the launcher so its callback can reopen the helper
+    var relaunch: (ApkDownloadHelperContract.Helper) -> Boolean = { false }
+
     val helperLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != Activity.RESULT_OK) {
+            // The system can close a helper's screen while its work goes on, for instance when the
+            // user comes back to Morphe through the launcher, which clears whatever sits above it.
+            // One reopening picks that work back up, the helper decides whether anything is left.
+            val userCancelled = result.data?.getBooleanExtra(ApkDownloadHelperContract.EXTRA_RESULT_USER_CANCELLED, false) == true
+            val helper = lastHelper
+            if (!userCancelled && helper != null && !reopened &&
+                ApkDownloadHelperContract.resumesInBackground(context, helper.componentName)
+            ) {
+                reopened = true
+                if (relaunch(helper)) return@rememberLauncherForActivityResult
+            }
             host.onHelperDismissed()
             return@rememberLauncherForActivityResult
         }
+        reopened = false
 
         if (ApkDownloadHelperContract.isInstalledAppResult(result.data)) {
             val packageName = ApkDownloadHelperContract.resultInstalledPackageName(result.data)
@@ -143,6 +160,7 @@ fun WithApkDownloadHelpers(
     /** @return false when the flow has nothing left to ask about, or the helper is gone. */
     fun launch(helper: ApkDownloadHelperContract.Helper): Boolean {
         val intent = host.createApkDownloadHelperIntent(helper.componentName) ?: return false
+        lastHelper = helper
         return try {
             helperLauncher.launch(intent)
             true
@@ -152,6 +170,8 @@ fun WithApkDownloadHelpers(
             false
         }
     }
+
+    relaunch = { launch(it) }
 
     // A user who wants the helper right away has nothing left to confirm with a single one trusted,
     // unless the APK it brings cannot be verified, which only the picker warns about

@@ -212,6 +212,7 @@ class BatchPatcherViewModel(
     /** Settings the queue screen reads, edited elsewhere. */
     val useExpertMode = prefs.useExpertMode
     val autoDownloadApkHelpers = prefs.autoDownloadApkHelpersInBatch
+    val fastTrack = prefs.fastTrack
 
     /** Notification and tour prompts raised once the queue installs or saves an app. */
     val postPatchPrompts = PostPatchPrompts(app, prefs, viewModelScope)

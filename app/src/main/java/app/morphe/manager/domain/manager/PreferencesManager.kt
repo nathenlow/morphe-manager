@@ -215,6 +215,13 @@ class PreferencesManager(
     /** Whether a batch queue asks the trusted helper for APKs that are missing or behind on its own. */
     val autoDownloadApkHelpersInBatch = booleanPreference("auto_download_apk_helpers_in_batch", false)
 
+    /**
+     * Fast track, for simple mode: asking for an APK opens the first trusted helper at once, a split archive from it
+     * is taken without the split warning (its signature is still checked), and the patched app installs by itself.
+     * Batch queues download through the helper on their own as well.
+     */
+    val fastTrack = booleanPreference("fast_track", false)
+
     val lastFilePickerPath = stringPreference("last_file_picker_path", "")
     val filePickerSortMode = stringPreference("file_picker_sort_mode", "DATE_DESC")
     val filePickerShowHiddenFiles = booleanPreference("file_picker_show_hidden_files", false)

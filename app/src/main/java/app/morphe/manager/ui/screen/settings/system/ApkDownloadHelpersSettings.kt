@@ -51,6 +51,7 @@ fun ApkDownloadHelpersSettings(
     val trustedPackages by settingsViewModel.prefs.trustedApkDownloadHelpers.getAsState()
     val openDirectly by settingsViewModel.prefs.openApkDownloadHelperDirectly.getAsState()
     val autoInBatch by settingsViewModel.prefs.autoDownloadApkHelpersInBatch.getAsState()
+    val fastTrack by settingsViewModel.prefs.fastTrack.getAsState()
     val unknownInstaller = stringResource(R.string.settings_system_apk_download_helper_installed_by_unknown)
 
     // Version and install source are what tell two helpers apart, so they are worth a PackageManager round trip
@@ -125,6 +126,14 @@ fun ApkDownloadHelpersSettings(
         // Only means something once there is a trusted helper to open
         if (helpers.any { it.packageName in trustedPackages }) {
             SettingsGroup {
+                SettingsSwitchItem(
+                    checked = fastTrack,
+                    onToggle = { settingsViewModel.setFastTrack(!fastTrack) },
+                    icon = MaterialSymbols.Rounded.Bolt,
+                    title = stringResource(R.string.settings_system_fast_track),
+                    subtitle = stringResource(R.string.settings_system_fast_track_description)
+                )
+
                 SettingsSwitchItem(
                     checked = openDirectly,
                     onToggle = { settingsViewModel.setOpenApkDownloadHelperDirectly(!openDirectly) },

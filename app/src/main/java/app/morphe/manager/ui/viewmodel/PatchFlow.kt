@@ -173,6 +173,12 @@ class PatchFlow(
     var onStartQuickPatch: ((Patcher.ViewModelParams) -> Unit)? = null
 
     /** True while a picked APK is loaded and checked in the background. */
+    /** Whether fast track already handed the run being set up to the helper, so it does so once. */
+    var fastTrackAttempted by mutableStateOf(false)
+
+    /** Set when the helper could not start or came back with nothing, which brings the usual dialogs back. */
+    var fastTrackFallback by mutableStateOf(false)
+
     var processingApkSelection by mutableStateOf(false)
         private set
 
@@ -700,7 +706,9 @@ class PatchFlow(
 
             val isSplitFile = SplitArchive.isSplitArchive(selectedApp.file)
 
-            if (isSplitFile && requiredApkFileType?.isApk == true && requiredApkFileType.isRequired) {
+            // Fast track takes the split archive on, and still checks the signature of its base module below
+            val fastTrack = prefs.fastTrack.getBlocking() && !isExpertMode()
+            if (isSplitFile && requiredApkFileType?.isApk == true && requiredApkFileType.isRequired && !fastTrack) {
                 holdFor(HomeDialog.SplitApkWarning(selectedApp.packageName), selectedApp)
                 return
             }
@@ -1256,6 +1264,10 @@ class PatchFlow(
         )
     }
 
+    override fun onHelperDismissed() {
+        fastTrackFallback = true
+    }
+
     override fun onHelperApkReceived(uri: Uri) {
         handleApkSelection(uri)
     }
@@ -1308,6 +1320,8 @@ class PatchFlow(
         heldApp?.discard()
         heldApp = null
         session = null
+        fastTrackAttempted = false
+        fastTrackFallback = false
         dialogs.closeAll { it !is HomeDialog.AppInfo }
     }
 

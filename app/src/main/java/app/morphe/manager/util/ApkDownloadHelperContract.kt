@@ -50,6 +50,24 @@ object ApkDownloadHelperContract {
      */
     const val EXTRA_CALLER_PACKAGE = "app.morphe.manager.extra.CALLER_PACKAGE"
 
+    /**
+     * Activity meta-data a helper sets to `true` when its work carries on without its screen, for
+     * example a download in a foreground service, and opening it again picks that work back up.
+     * The system closes a helper's screen without any result when Morphe is relaunched from the
+     * launcher, which looks the same as backing out, so Morphe reopens such a helper once unless
+     * the answer carries [EXTRA_RESULT_USER_CANCELLED].
+     */
+    const val META_RESUMES_IN_BACKGROUND = "app.morphe.manager.helper.RESUMES_IN_BACKGROUND"
+
+    /** Put on a [android.app.Activity.RESULT_CANCELED] answer when the user cancelled on purpose. */
+    const val EXTRA_RESULT_USER_CANCELLED = "app.morphe.manager.extra.RESULT_USER_CANCELLED"
+
+    /** Whether [helper] declares [META_RESUMES_IN_BACKGROUND]. */
+    fun resumesInBackground(context: Context, helper: ComponentName): Boolean = runCatching {
+        context.packageManager.getActivityInfo(helper, PackageManager.GET_META_DATA)
+            .metaData?.getBoolean(META_RESUMES_IN_BACKGROUND, false) == true
+    }.getOrDefault(false)
+
     const val EXTRA_PACKAGE_NAME = "app.morphe.manager.extra.PACKAGE_NAME"
     const val EXTRA_APP_NAME = "app.morphe.manager.extra.APP_NAME"
 

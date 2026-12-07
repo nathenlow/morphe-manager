@@ -223,7 +223,21 @@ private fun DialogHostScope.PatchFlowDialog(
         }
 
         // Dialog 1: APK availability
-        HomeDialog.ApkAvailability -> ApkAvailabilityDialog(
+        HomeDialog.ApkAvailability -> {
+            // Fast track: hand the request to the first trusted helper straight away. Until helpers are looked up
+            // nothing is shown, and a helper that is missing or comes back empty leaves the dialog below
+            val fastTrack by homeViewModel.prefs.fastTrack.getAsState()
+            val waiting = fastTrack && !flow.fastTrackFallback && !homeViewModel.prefs.useExpertMode.getBlocking() &&
+                (!apkDownloadHelpers.isResolved || apkDownloadHelpers.canOpenAutomatically)
+            if (waiting) {
+                LaunchedEffect(apkDownloadHelpers.isResolved, apkDownloadHelpers.canOpenAutomatically) {
+                    if (apkDownloadHelpers.isResolved && apkDownloadHelpers.canOpenAutomatically && !flow.fastTrackAttempted) {
+                        flow.fastTrackAttempted = true
+                        if (!apkDownloadHelpers.openAutomatically()) flow.fastTrackFallback = true
+                    }
+                }
+            }
+            if (!waiting) ApkAvailabilityDialog(
             appName = (session ?: return).appName,
             packageName = session.packageName,
             recommendedVersion = session.recommendedVersion,
@@ -242,7 +256,8 @@ private fun DialogHostScope.PatchFlowDialog(
             onNeedApk = { apkDownloadHelpers.showInstructions(flow::showDownloadInstructions) },
             onUseSaved = flow::handleSavedApkSelection,
             onUseInstalled = flow::handleInstalledApkSelection
-        )
+            )
+        }
 
         // Dialog 2: Download instructions
         HomeDialog.DownloadInstructions -> {

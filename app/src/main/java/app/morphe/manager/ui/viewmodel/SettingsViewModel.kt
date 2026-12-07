@@ -283,6 +283,10 @@ class SettingsViewModel(
         prefs.autoDownloadApkHelpersInBatch.update(enabled)
     }
 
+    fun setFastTrack(enabled: Boolean) = viewModelScope.launch {
+        prefs.fastTrack.update(enabled)
+    }
+
     fun setPatcherCompletionSound(enabled: Boolean) = viewModelScope.launch {
         prefs.patcherCompletionSound.update(enabled)
     }

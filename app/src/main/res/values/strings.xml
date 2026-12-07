@@ -1449,6 +1449,8 @@ Details: %2$s"</string>
     <string name="settings_system_apk_download_helper_installed_by_unknown">Installer unknown</string>
     <string name="settings_system_apk_download_helper_open_directly">Open helper right away</string>
     <string name="settings_system_apk_download_helper_open_directly_description">Skips the download instructions and opens the trusted helper</string>
+    <string name="settings_system_fast_track">Fast track</string>
+    <string name="settings_system_fast_track_description">Works like a store install in simple mode: tap an app and the trusted helper downloads it, Morphe patches it and installs it. Split bundles are accepted without the warning and queues download on their own</string>
     <string name="settings_system_apk_download_helper_auto_batch">Download APKs automatically in batch</string>
     <string name="settings_system_apk_download_helper_auto_batch_description">Checks every queued app for the newest version its patches support and downloads it with the first trusted helper when it is missing or behind</string>
 
