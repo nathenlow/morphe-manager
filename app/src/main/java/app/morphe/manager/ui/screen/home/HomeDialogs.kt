@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import app.morphe.manager.ui.screen.sources.BundleChangelogHost
+import app.morphe.manager.ui.screen.sources.BundleChangelogRequest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +70,8 @@ fun HomeDialogs(
     homeViewModel: HomeViewModel,
     storagePickerLauncher: () -> Unit,
     patchesItem: MutableState<HomeAppItem?>,
+    previewItem: MutableState<HomeAppItem?>,
+    onInstallPreview: (HomeAppItem) -> Unit,
     settingsNavigation: SettingsNavigation
 ) {
     val flow = homeViewModel.patchFlow
@@ -151,38 +155,72 @@ fun HomeDialogs(
 
     // Patches preview dialog (swipe-right on home app card)
     DialogHost(target = patchesItem.value) { item ->
-        // Cards without bundle metadata were patched via "Other apps" with universal patches -
-        // show what was actually applied instead of an empty "available" list
-        val isUniversalOnly = remember(item.packageName) {
-            item.installedApp != null &&
-                    item.packageName !in homeViewModel.bundleAppMetadataFlow.value
-        }
-        // Null until the applied patches are read back, which the dialog shows as loading
-        // rather than as a list that happens to be empty
-        val patchesByBundle: Map<Int, List<PatchInfo>>? = if (isUniversalOnly) {
-            produceState<Map<Int, List<PatchInfo>>?>(initialValue = null, item.packageName) {
-                value = homeViewModel.getAppliedPatchesForPackage(item.packageName)
-            }.value
-        } else {
-            remember(item.packageName) {
-                homeViewModel.getPatchesForPackage(item.packageName)
-            }
-        }
-        val bundleNames = remember(patchesByBundle) {
-            patchesByBundle.orEmpty().keys.associateWith { uid ->
-                homeViewModel.getBundleDisplayName(uid) ?: uid.toString()
-            }
-        }
-        val launchPackage = remember(item) { homeViewModel.launchablePackage(item) }
-        AppPatchesDialog(
+        AppPatchesHost(item = item, homeViewModel = homeViewModel, onDismiss = { patchesItem.value = null })
+    }
+
+    // What an app that is not on the device yet brings, with the way to patch and install it
+    DialogHost(target = previewItem.value) { item ->
+        AppPatchesHost(
             item = item,
-            patchesByBundle = patchesByBundle.orEmpty(),
-            bundleNames = bundleNames,
-            isLoading = patchesByBundle == null,
-            onDismiss = { patchesItem.value = null },
-            onOpenApp = launchPackage?.let { { homeViewModel.openApp(it) } }
+            homeViewModel = homeViewModel,
+            onDismiss = { previewItem.value = null },
+            onInstall = { previewItem.value = null; onInstallPreview(item) }
         )
     }
+}
+
+/** The patches of [item], and when it is offered, what its source changed and a button that installs it. */
+@Composable
+private fun DialogHostScope.AppPatchesHost(
+    item: HomeAppItem,
+    homeViewModel: HomeViewModel,
+    onDismiss: () -> Unit,
+    onInstall: (() -> Unit)? = null
+) {
+    // Cards without bundle metadata were patched via "Other apps" with universal patches -
+    // show what was actually applied instead of an empty "available" list
+    val isUniversalOnly = remember(item.packageName) {
+        item.installedApp != null &&
+                item.packageName !in homeViewModel.bundleAppMetadataFlow.value
+    }
+    // Null until the applied patches are read back, which the dialog shows as loading
+    // rather than as a list that happens to be empty
+    val patchesByBundle: Map<Int, List<PatchInfo>>? = if (isUniversalOnly) {
+        produceState<Map<Int, List<PatchInfo>>?>(initialValue = null, item.packageName) {
+            value = homeViewModel.getAppliedPatchesForPackage(item.packageName)
+        }.value
+    } else {
+        remember(item.packageName) {
+            homeViewModel.getPatchesForPackage(item.packageName)
+        }
+    }
+    val bundleNames = remember(patchesByBundle) {
+        patchesByBundle.orEmpty().keys.associateWith { uid ->
+            homeViewModel.getBundleDisplayName(uid) ?: uid.toString()
+        }
+    }
+    val launchPackage = remember(item) { homeViewModel.launchablePackage(item) }
+    val changelogRequest by produceState<BundleChangelogRequest?>(null, item.packageName, onInstall != null) {
+        if (onInstall != null) value = homeViewModel.apps.changelogRequestFor(item.packageName)
+    }
+    var showChangelog by remember { mutableStateOf(false) }
+    val sources by homeViewModel.patchBundleRepository.sources.collectAsStateWithLifecycle()
+
+    AppPatchesDialog(
+        item = item,
+        patchesByBundle = patchesByBundle.orEmpty(),
+        bundleNames = bundleNames,
+        isLoading = patchesByBundle == null,
+        onDismiss = onDismiss,
+        onOpenApp = launchPackage?.let { { homeViewModel.openApp(it) } },
+        onInstall = onInstall,
+        onShowChangelog = changelogRequest?.let { { showChangelog = true } }
+    )
+    BundleChangelogHost(
+        request = changelogRequest.takeIf { showChangelog },
+        sources = sources,
+        onDismissRequest = { showChangelog = false }
+    )
 }
 
 /**

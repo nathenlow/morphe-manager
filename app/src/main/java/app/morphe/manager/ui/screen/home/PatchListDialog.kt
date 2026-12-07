@@ -60,6 +60,7 @@ internal class PatchListSection(
  * @param accentColor Brand color of the app the list belongs to, when its source declares one.
  * @param notice Shown above the list, for what the user should know before reading it.
  * @param onExpertBadgeClick Marks the patches left out by default, and explains the mark.
+ * @param primaryAction Led in the footer ahead of Close, for what the list's owner offers to do with the app.
  * @param headerActions What the list's owner offers in the header, ahead of the filter.
  * @param initialSection Key of the block the filter opens on, the whole list where null.
  */
@@ -77,6 +78,7 @@ internal fun DialogHostScope.PatchListDialog(
     accentColor: Color? = null,
     notice: (@Composable () -> Unit)? = null,
     onExpertBadgeClick: (() -> Unit)? = null,
+    primaryAction: DialogAction? = null,
     headerActions: @Composable RowScope.() -> Unit = {}
 ) {
     val search = rememberSearchFieldState(initialQuery = initialQuery)
@@ -164,7 +166,7 @@ internal fun DialogHostScope.PatchListDialog(
                 }
             }
         },
-        footer = { PatchListFooter(onClose = onDismiss) },
+        footer = { PatchListFooter(onClose = onDismiss, primaryAction = primaryAction) },
         // Docked under the list rather than over it, so the list stays live and narrows as a block is picked
         bottomBar = if (showFilterPanel) {
             {
@@ -294,10 +296,11 @@ internal fun DialogHostScope.PatchListDialog(
  * app language has a translation to offer.
  */
 @Composable
-private fun PatchListFooter(onClose: () -> Unit) {
+private fun PatchListFooter(onClose: () -> Unit, primaryAction: DialogAction? = null) {
     AppDialogActions(
         // A row lays its actions out from the right, so the close button ends up there
         actions = listOfNotNull(
+            primaryAction,
             DialogAction(
                 text = stringResource(R.string.close),
                 onClick = onClose,

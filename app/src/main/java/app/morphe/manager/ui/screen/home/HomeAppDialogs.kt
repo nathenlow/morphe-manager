@@ -42,6 +42,8 @@ import java.util.Locale
  * Shown when the user swipes right on a home app card.
  *
  * @param onOpenApp Opens the app on the device, null when it is not installed or has no launcher.
+ * @param onInstall Offers to patch and install the app, for an app that is not on the device yet.
+ * @param onShowChangelog Opens what the source changed, null when no source of the app has notes to read.
  */
 @Composable
 fun DialogHostScope.AppPatchesDialog(
@@ -50,7 +52,9 @@ fun DialogHostScope.AppPatchesDialog(
     bundleNames: Map<Int, String>,
     onDismiss: () -> Unit,
     isLoading: Boolean = false,
-    onOpenApp: (() -> Unit)? = null
+    onOpenApp: (() -> Unit)? = null,
+    onInstall: (() -> Unit)? = null,
+    onShowChangelog: (() -> Unit)? = null
 ) {
     val sourcesByUid = rememberSourcesByUid()
     val sourceAccents = patchesByBundle.keys.associateWith { uid ->
@@ -122,7 +126,24 @@ fun DialogHostScope.AppPatchesDialog(
         saveStateKey = "app_patches_${item.id}",
         onDismiss = onDismiss,
         accentColor = brandColor,
+        primaryAction = onInstall?.let {
+            DialogAction(
+                text = stringResource(R.string.install),
+                onClick = it,
+                icon = MaterialSymbols.Rounded.Install_mobile,
+                enabled = !isLoading && patchCount > 0,
+                emphasis = DialogActionEmphasis.Filled
+            )
+        },
         headerActions = {
+            if (onShowChangelog != null) {
+                TitleAction(
+                    icon = MaterialSymbols.Rounded.History,
+                    contentDescription = stringResource(R.string.whats_new),
+                    onClick = onShowChangelog,
+                    style = TitleActionStyle.Neutral
+                )
+            }
             if (onOpenApp != null) {
                 TitleAction(
                     icon = MaterialSymbols.Rounded.Open_in_new.autoMirrored,

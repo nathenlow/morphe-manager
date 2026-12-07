@@ -790,7 +790,8 @@ private fun InstalledAppBanners(
     val showsAppLinksBanner = viewModel.appLinksStatus?.opensInBrowser == true &&
             viewModel.installedApp?.currentPackageName !in ignoredAppLinksPackages
     val patchAction = ActionItem(
-        text = stringResource(R.string.patch),
+        // An update is what the banner offers while the patched copy is behind, a patch otherwise
+        text = stringResource(if (showsRebuildBanner) R.string.update else R.string.patch),
         icon = MaterialSymbols.Rounded.Auto_fix_high,
         onClick = onPatch
     )

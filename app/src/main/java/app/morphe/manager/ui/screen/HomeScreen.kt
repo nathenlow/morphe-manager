@@ -113,6 +113,8 @@ fun HomeScreen(
 
     // Patches dialog state (swipe-right on app card)
     val patchesSheetItem = remember { mutableStateOf<HomeAppItem?>(null) }
+    // An app that is not on the device yet: what it brings first, then the install
+    val previewSheetItem = remember { mutableStateOf<HomeAppItem?>(null) }
 
     // Pull to refresh state
     val isRefreshing by homeViewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -292,6 +294,15 @@ fun HomeScreen(
         homeViewModel = homeViewModel,
         storagePickerLauncher = { openApkPicker() },
         patchesItem = patchesSheetItem,
+        previewItem = previewSheetItem,
+        onInstallPreview = { item ->
+            homeViewModel.handleAppClick(
+                packageName = item.packageName,
+                availablePatches = availablePatches,
+                android11BugActive = homeViewModel.android11BugActive,
+                installedApp = null
+            )
+        },
         settingsNavigation = settingsNavigation
     )
 
@@ -423,14 +434,12 @@ fun HomeScreen(
                     ),
                     appActions = HomeAppActions(
                         onAppClick = { item ->
-                            homeViewModel.handleAppClick(
-                                packageName = item.packageName,
-                                availablePatches = availablePatches,
-                                android11BugActive = homeViewModel.android11BugActive,
-                                installedApp = item.installedApp
-                            )
-                            item.installedApp?.let {
-                                homeViewModel.patchFlow.openInstalledAppInfo(it.currentPackageName)
+                            val installed = item.installedApp
+                            if (installed == null) {
+                                // Seen before it is patched, and the install is a button on that
+                                previewSheetItem.value = item
+                            } else {
+                                homeViewModel.patchFlow.openInstalledAppInfo(installed.currentPackageName)
                             }
                         },
                         onUpdateApp = { item -> item.installedApp?.let(homeViewModel.patchFlow::repatch) },

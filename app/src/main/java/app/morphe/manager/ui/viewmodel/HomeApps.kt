@@ -1088,6 +1088,28 @@ class HomeApps(
     )
 
     /**
+     * What the first remote source listing [packageName] changed, for an app with no install to
+     * read it against, so nothing narrows it to a version. Null when no source of the app keeps notes.
+     */
+    suspend fun changelogRequestFor(packageName: String): BundleChangelogRequest? = withContext(Dispatchers.IO) {
+        val bundlesInfo = patchBundleRepository.allBundlesInfoFlow.first()
+        val remoteUids = patchBundleRepository.sources.value.filterIsInstance<RemotePatchBundle>().map { it.uid }
+        val uid = remoteUids.firstOrNull { packageName in bundlesInfo[it]?.listedApps().orEmpty() }
+            ?: return@withContext null
+        val appNames = resolveChangelogNames(packageName)
+        val metadata = patchBundleRepository.allAppMetadata.value
+        val others = bundlesInfo[uid]?.listedApps().orEmpty().minus(packageName)
+        // A source that lists this app alone, or an app no name is known for, reads whole
+        val subject = if (others.isEmpty() || appNames.isEmpty()) null else ChangelogSubject(
+            appNames = appNames,
+            patchNames = emptySet(),
+            packageName = packageName,
+            otherAppNames = others.mapNotNullTo(mutableSetOf()) { metadata[it]?.displayName }
+        )
+        BundleChangelogRequest(bundleUid = uid, sinceVersion = null, subject = subject)
+    }
+
+    /**
      * What picks [app]'s changes out of the changelog of the [bundleUid] source, the same the
      * update badge is judged by. Null when the whole changelog is the app's: the source lists only
      * this app, or no name of it is known to match scopes against.
